@@ -8,3 +8,7 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Puzzle inputs (AoC asks that these not be shared)
+inputs/*
+!inputs/.gitkeep
