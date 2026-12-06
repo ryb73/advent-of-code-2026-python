@@ -1,6 +1,5 @@
-from re import fullmatch
-from typing import assert_never
 from pathlib import Path
+from time import time
 
 INPUT_PATH = Path(__file__).parents[2] / "inputs" / "day04.txt"
 
@@ -11,23 +10,14 @@ def determine_candidate_chars(char: str):
     return [char]
 
 
-def add_candidates(possibilities: list[str], candidate_chars: list[str]):
-    # print("add_candidates", possibilities, candidate_chars)
-    extracted_value = [p + c for p in possibilities for c in candidate_chars]
-    return extracted_value
-
-
 def test_instruction_set(barcode: str, instruction_set: str):
-    # print("testing", instruction_set)
-    repetitions = len(barcode) // len(instruction_set)
-    remainder = len(barcode) % len(instruction_set)
-    # print("rep", repetitions, remainder)
-    repeated_instructions = (repetitions * instruction_set) + instruction_set[
-        :remainder
-    ]
-    # print("repeated_instructions", repeated_instructions)
-    match = fullmatch(barcode.replace("?", "."), repeated_instructions)
-    return match is not None
+    for i in range(len(barcode)):
+        if (
+            barcode[i] != "?"
+            and barcode[i] != instruction_set[i % len(instruction_set)]
+        ):
+            return False
+    return True
 
 
 def calculate_minimal_instructions(barcode: str):
@@ -47,20 +37,31 @@ def generate_instruction_sets(barcode: str):
         yield from prefixes
 
 
-def score_line(line: str):
-    # print("score_line:", line)
-    # possibilities: list[str] = [""]
-    # for char in line:
-    #     # print("poss:", possibilities, "char:", char)
-    #     possibilities = add_candidates(possibilities, determine_candidate_chars(char))
-    # # print("final possibilities:", possibilities)
-    # return min(calculate_minimal_instructions(s) for s in possibilities)
-    # print([*generate_instruction_sets(line)])
-    for instruction_set in generate_instruction_sets(line):
-        if test_instruction_set(line, instruction_set):
-            return len(instruction_set)
-    msg = f"no result found for '{line}'"
-    raise AssertionError(msg)
+def score_barcode(barcode: str):
+    for instruction_set_size in range(1, len(barcode)):
+        # Assume the instruction set matches until proven otherwise
+        instruction_set_matches = True
+
+        for instruction_set_index in range(instruction_set_size):
+            locked_in_character = None
+            for barcode_index in range(
+                instruction_set_index, len(barcode), instruction_set_size
+            ):
+                if barcode[barcode_index] == "?":
+                    pass
+                elif locked_in_character is None:
+                    locked_in_character = barcode[barcode_index]
+                elif locked_in_character != barcode[barcode_index]:
+                    instruction_set_matches = False
+                    break
+
+            if not instruction_set_matches:
+                break
+
+        if instruction_set_matches:
+            return instruction_set_size
+
+    return len(barcode)
 
 
 def solve_part_1(puzzle_input: str):
@@ -73,7 +74,9 @@ def solve_part_1(puzzle_input: str):
         The answer to part 1.
     """
 
-    return sum(score_line(line) for line in puzzle_input.splitlines())
+    extracted_value_1 = [score_barcode(line) for line in puzzle_input.splitlines()]
+    # print("scores", extracted_value_1)
+    return sum(extracted_value_1)
 
 
 def solve_part_2(puzzle_input: str):
@@ -85,7 +88,11 @@ def solve_part_2(puzzle_input: str):
     Returns:
         The answer to part 2.
     """
-    pass
+
+    # n = time()
+    extracted_value = score_barcode("".join(puzzle_input.splitlines()))
+    # print("time", time() - n)
+    return extracted_value
 
 
 def main() -> None:
