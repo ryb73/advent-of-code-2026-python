@@ -1,5 +1,4 @@
 from pathlib import Path
-from time import time
 
 INPUT_PATH = Path(__file__).parents[2] / "inputs" / "day04.txt"
 
