@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from pathlib import Path
 
 INPUT_PATH = Path(__file__).parents[2] / "inputs" / "day04.txt"
@@ -29,7 +30,7 @@ def calculate_minimal_instructions(barcode: str):
     return len(barcode)
 
 
-def generate_instruction_sets(barcode: str):
+def generate_instruction_sets(barcode: str) -> Iterator[str]:
     prefixes = [""]
     for char in barcode:
         prefixes = [p + c for p in prefixes for c in determine_candidate_chars(char)]
