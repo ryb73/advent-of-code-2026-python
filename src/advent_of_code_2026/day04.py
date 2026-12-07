@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from itertools import cycle
 from pathlib import Path
 
 INPUT_PATH = Path(__file__).parents[2] / "inputs" / "day04.txt"
@@ -11,18 +12,15 @@ def determine_candidate_chars(char: str):
 
 
 def test_instruction_set(barcode: str, instruction_set: str):
-    for i in range(len(barcode)):
-        if (
-            barcode[i] != "?"
-            and barcode[i] != instruction_set[i % len(instruction_set)]
-        ):
-            return False
-    return True
+    return all(
+        actual in ("?", expected)
+        for actual, expected in zip(barcode, cycle(instruction_set))
+    )
 
 
 def calculate_minimal_instructions(barcode: str):
     for size in range(1, len(barcode)):
-        instruction_set = barcode[0:size]
+        instruction_set = barcode[:size]
         is_match = test_instruction_set(barcode, instruction_set)
 
         if is_match:

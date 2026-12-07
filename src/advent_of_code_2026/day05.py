@@ -1,6 +1,7 @@
 from collections.abc import Iterator
 from dataclasses import dataclass
 from functools import reduce
+from itertools import chain, product
 from pathlib import Path
 
 INPUT_PATH = Path(__file__).parents[2] / "inputs" / "day05.txt"
@@ -42,20 +43,20 @@ Button = Digit | Multiply | Divide | Replace | Octal | Backspace
 
 def parse_button(button: str):
     without_brackets = button[1:-1]
-    if without_brackets == "oct":
-        return Octal()
-    if without_brackets == "bksp":
-        return Backspace()
-    if without_brackets.startswith("*"):
-        return Multiply(int(without_brackets[1:]))
-    if without_brackets.startswith("/"):
-        return Divide(int(without_brackets[1:]))
-
-    replace_pieces = without_brackets.split("->")
-    if len(replace_pieces) == 1:
-        return Digit(int(replace_pieces[0]))
-
-    return Replace((replace_pieces[0]), (replace_pieces[1]))
+    match without_brackets:
+        case "oct":
+            return Octal()
+        case "bksp":
+            return Backspace()
+        case s if s.startswith("*"):
+            return Multiply(int(s[1:]))
+        case s if s.startswith("/"):
+            return Divide(int(s[1:]))
+        case s if "->" in s:
+            old, new = s.split("->")
+            return Replace(old, new)
+        case s:
+            return Digit(int(s))
 
 
 def parse_input(buttons: str):
@@ -83,18 +84,11 @@ def apply_buttons(buttons: list[Button]):
     return reduce(apply_button, buttons, 0)
 
 
-def generate_combinations(
-    buttons: list[Button], max_len: int = 3
-) -> Iterator[list[Button]]:
-    if max_len < 1:
-        return
-
-    for button in buttons:
-        yield [button]
-
-    for combination in generate_combinations(buttons, max_len - 1):
-        for button in buttons:
-            yield [button, *combination]
+def generate_combinations(buttons: list[Button]) -> Iterator[list[Button]]:
+    return (
+        list(tup)
+        for tup in chain.from_iterable(product(buttons, repeat=n) for n in range(1, 4))
+    )
 
 
 VALUE_UPPER_BOUND_INCLUSIVE = 9999
@@ -104,7 +98,7 @@ def generate_boundless_combinations(buttons: list[Button]) -> set[int]:
     result: set[int] = set()
     stack = [0]
 
-    while len(stack) > 0:
+    while stack:
         current_value = stack.pop()
         for button in buttons:
             new_value = apply_button(current_value, button)
